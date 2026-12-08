@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кечки жеткирүү — Мөмө-жемиш жана жашылчалар</title>
+
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Hide scrollbar for horizontal category pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth bottom sheet slide-up animation */
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Subtle tap feedback */
+    button:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="bg-stone-200 font-sans text-gray-900 antialiased selection:bg-brand-100 selection:text-brand-700">
+
+  <!-- Mobile-First App Container (Max 480px centered on desktop) -->
+  <div id="app" class="mx-auto min-h-screen max-w-[480px] bg-[#f3f5f4] shadow-2xl relative flex flex-col pb-28">
+
+    <!-- ========================================================= -->
+    <!-- STICKY HEADER, TIMER BANNER, SEARCH & CATEGORIES          -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-sm">
+      <!-- Top Bar -->
+      <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
+            🥬
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight text-gray-900 leading-tight truncate">
+              Кечки жеткирүү
+            </h1>
+            <p class="text-[11px] font-medium text-gray-500 leading-tight truncate">
+              Кечки доставка • 17:00 дөн кийин / 17:00 дан кейин
+            </p>
+          </div>
+        </div>
+
+        <!-- Cart Button -->
+        <button
+          id="headerCartBtn"
+          onclick="openCheckoutModal()"
+          class="relative p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 transition shrink-0"
+          aria-label="Себет / Саватча"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span
+            id="headerCartBadge"
+            class="hidden absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-xs"
+          >0</span>
+        </button>
+      </div>
+
+      <!-- Live Evening Cutoff Banner (Updated every second) -->
+      <div id="scheduleBanner" class="px-4 pb-2.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Search Input -->
+      <div class="px-4 pb-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            oninput="handleSearch(this.value)"
+            placeholder="Издөө... / Қидириш..."
+            class="w-full pl-9 pr-9 py-2 rounded-xl bg-gray-100 border border-transparent text-sm text-gray-800 placeholder-gray-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition"
+          />
+          <button
+            id="clearSearchBtn"
+            onclick="clearSearch()"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 text-xs flex items-center justify-center"
+            aria-label="Тазалоо"
+          >✕</button>
+        </div>
+      </div>
+
+      <!-- Horizontal Bilingual Category Tabs -->
+      <div class="px-4 pb-2.5 flex gap-2 overflow-x-auto no-scrollbar" id="categoryTabs">
+        <!-- Populated by JS -->
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN CONTENT: FREE DELIVERY BAR, CATALOG & CUSTOM REQUEST -->
+    <!-- ========================================================= -->
+    <main class="flex-1 px-4 pt-3.5 space-y-4">
+
+      <!-- Free Delivery Progress Strip -->
+      <div class="bg-white rounded-2xl p-3 border border-gray-100 shadow-xs flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-lg shrink-0">
+          🚚
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <div class="min-w-0">
+              <p id="topFreeDeliveryKy" class="text-xs font-bold text-gray-800 leading-tight"></p>
+              <p id="topFreeDeliveryUz" class="text-[11px] text-gray-500 leading-tight mt-0.5"></p>
+            </div>
+            <span id="topFreeDeliveryPercent" class="text-xs font-extrabold text-brand-600 shrink-0">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div id="topFreeDeliveryBar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Product Catalog Section -->
+      <section>
+        <div class="flex items-end justify-between mb-2.5">
+          <div>
+            <h2 id="catalogTitleKy" class="text-sm font-extrabold text-gray-900 leading-tight">Баары</h2>
+            <p id="catalogTitleUz" class="text-[11px] text-gray-500 leading-tight">Барчаси</p>
+          </div>
+          <span id="catalogCount" class="text-[11px] text-gray-500 font-medium"></span>
+        </div>
+
+        <div id="productGrid" class="grid grid-cols-2 gap-3">
+          <!-- Product cards injected by JS -->
+        </div>
+      </section>
+
+      <!-- Custom Item Request Card ("Тизмеде жок нерсе") -->
+      <section class="bg-white rounded-2xl p-4 border border-dashed border-brand-500/60 shadow-xs">
+        <div class="flex items-start gap-2.5 mb-2.5">
+          <span class="text-xl leading-none mt-0.5">📝</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-gray-900 leading-tight">Тизмеде жок нерсе керекпи?</h3>
+            <p class="text-[11px] text-gray-500 leading-tight mt-0.5">Рўйхатда йўқ нарса керакми? Пастга ёзиб қолдиринг.</p>
+          </div>
+        </div>
+        <textarea
+          id="customItemInput"
+          rows="2"
+          placeholder="Мисалы: 1 кг сары сабиз, 2 даана көк түрп... / Масалан: 1 кг сариқ сабзи, 2 дона турп..."
+          class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-800 placeholder-gray-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition resize-none"
+        ></textarea>
+        <div class="mt-2.5 flex items-center justify-between gap-2">
+          <div class="leading-tight">
+            <p class="text-[11px] font-semibold text-gray-600">Буюртмага автоматтык кошулат</p>
+            <p class="text-[10px] text-gray-400">Буюртмага автоматик қўшилади</p>
+          </div>
+          <button
+            onclick="openCheckoutModal()"
+            class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 transition text-right shrink-0"
+          >
+            <span class="block text-xs font-bold leading-tight">Себетке өтүү →</span>
+            <span class="block text-[10px] text-brand-600/80 leading-tight">Саватчага ўтиш</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- STICKY BOTTOM CART BAR                                    -->
+    <!-- ========================================================= -->
+    <div
+      id="floatingCartBar"
+      class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] p-4 bg-gradient-to-t from-[#f3f5f4] via-[#f3f5f4]/95 to-transparent z-30 hidden"
+    >
+      <button
+        onclick="openCheckoutModal()"
+        class="w-full bg-brand-600 hover:bg-brand-700 text-white py-3 px-4 rounded-2xl shadow-lg shadow-brand-600/30 flex items-center justify-between transition"
+      >
+        <div class="flex items-center gap-2.5">
+          <span id="floatingCartCount" class="bg-white/20 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">0</span>
+          <div class="text-left">
+            <span class="block text-sm font-extrabold leading-tight">Себетке өтүү</span>
+            <span class="block text-[10px] text-brand-100 leading-tight">Саватчага ўтиш</span>
+          </div>
+        </div>
+        <span id="floatingCartTotal" class="text-sm font-extrabold">0 сом</span>
+      </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CHECKOUT BOTTOM-SHEET MODAL                               -->
+    <!-- ========================================================= -->
+    <div
+      id="checkoutModal"
+      class="fixed inset-0 z-50 hidden items-end justify-center bg-black/50 backdrop-blur-[2px]"
+      onclick="handleModalBackdropClick(event)"
+    >
+      <div class="w-full max-w-[480px] bg-white rounded-t-3xl max-h-[92vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
+        <!-- Modal Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-gray-100 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-base font-extrabold text-gray-900 leading-tight">Себет жана буюртма</h2>
+            <p class="text-[11px] text-gray-500 leading-tight">Саватча ва буюртма</p>
+            <p id="modalDeliveryDayHint" class="text-[11px] text-brand-700 font-semibold mt-1"></p>
+          </div>
+          <button
+            onclick="closeCheckoutModal()"
+            class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition shrink-0"
+            aria-label="Жабуу / Ёпиш"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Modal Scrollable Body -->
+        <div class="overflow-y-auto px-5 py-4 space-y-5 flex-1">
+
+          <!-- Free Delivery Progress Bar inside Modal -->
+          <div class="bg-brand-50/80 border border-brand-100 rounded-2xl p-3">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <div>
+                <p id="modalFreeDeliveryKy" class="text-xs font-bold text-gray-800 leading-tight"></p>
+                <p id="modalFreeDeliveryUz" class="text-[11px] text-gray-500 leading-tight mt-0.5"></p>
+              </div>
+              <span id="modalDeliveryFeeBadge" class="text-xs font-extrabold text-brand-700 shrink-0"></span>
+            </div>
+            <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-brand-100">
+              <div id="modalFreeDeliveryBar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Selected Items List -->
+          <div>
+            <div class="flex items-end justify-between mb-2">
+              <div>
+                <h3 class="text-xs font-extrabold text-gray-800 leading-tight">Тандалган товарлар</h3>
+                <p class="text-[10px] text-gray-400 leading-tight">Танланган маҳсулотлар</p>
+              </div>
+              <button onclick="clearCart()" class="text-right">
+                <span class="block text-xs font-bold text-red-500 hover:text-red-600 leading-tight">Тазалоо</span>
+                <span class="block text-[10px] text-red-400 leading-tight">Тозалаш</span>
+              </button>
+            </div>
+            <div id="cartItemsContainer" class="divide-y divide-gray-100 bg-gray-50 rounded-2xl px-3">
+              <!-- Cart items injected by JS -->
+            </div>
+          </div>
+
+          <!-- Custom Item Preview (if entered) -->
+          <div id="modalCustomItemBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <p class="text-xs font-bold text-amber-900 leading-tight">Тизмеде жок нерсе:</p>
+            <p class="text-[10px] text-amber-700 leading-tight mb-1">Рўйхатда йўқ нарса:</p>
+            <p id="modalCustomItemText" class="text-xs text-gray-800 whitespace-pre-wrap"></p>
+          </div>
+
+          <!-- Cost Breakdown -->
+          <div class="bg-gray-50 rounded-2xl p-3.5 space-y-2 text-sm">
+            <div class="flex justify-between items-center text-gray-600">
+              <div>
+                <span class="block text-xs font-semibold text-gray-700 leading-tight">Товарлар</span>
+                <span class="block text-[10px] text-gray-400 leading-tight">Маҳсулотлар</span>
+              </div>
+              <span id="summarySubtotal" class="font-bold text-gray-900">0 сом</span>
+            </div>
+            <div class="flex justify-between items-center text-gray-600">
+              <div>
+                <span class="block text-xs font-semibold text-gray-700 leading-tight">Жеткирүү</span>
+                <span class="block text-[10px] text-gray-400 leading-tight">Доставка</span>
+              </div>
+              <span id="summaryDeliveryFee" class="font-bold text-gray-900">50 сом</span>
+            </div>
+            <div class="border-t border-gray-200 pt-2.5 flex justify-between items-center">
+              <div>
+                <span class="block text-sm font-extrabold text-gray-900 leading-tight">Жалпы</span>
+                <span class="block text-[10px] text-gray-500 leading-tight">Жами тўлов</span>
+              </div>
+              <span id="summaryGrandTotal" class="text-base font-extrabold text-brand-600">0 сом</span>
+            </div>
+          </div>
+
+          <!-- Customer Details Form -->
+          <form id="orderForm" onsubmit="submitOrder(event)" class="space-y-3.5" novalidate>
+            <div class="pt-1">
+              <h3 class="text-xs font-extrabold text-gray-800 leading-tight">Жеткирүү маалыматтары</h3>
+              <p class="text-[10px] text-gray-400 leading-tight">Етказиб бериш маълумотлари</p>
+            </div>
+
+            <!-- Inline Error Box -->
+            <div id="formErrorBox" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-xl p-3"></div>
+
+            <!-- Name -->
+            <div>
+              <label for="customerName" class="block mb-1">
+                <span class="text-xs font-bold text-gray-800">Атыңыз *</span>
+                <span class="text-[11px] text-gray-400 ml-1">(Исмингиз)</span>
+              </label>
+              <input
+                id="customerName"
+                type="text"
+                required
+                placeholder="Мисалы: Азизбек"
+                class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition"
+              />
+            </div>
+
+            <!-- Phone -->
+            <div>
+              <label for="customerPhone" class="block mb-1">
+                <span class="text-xs font-bold text-gray-800">Телефон номериңиз *</span>
+                <span class="text-[11px] text-gray-400 ml-1">(Телефон рақамингиз)</span>
+              </label>
+              <input
+                id="customerPhone"
+                type="tel"
+                required
+                placeholder="+996 ___ ___ ___"
+                class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition"
+              />
+            </div>
+
+            <!-- Address / Landmark -->
+            <div>
+              <label for="customerAddress" class="block mb-1">
+                <span class="text-xs font-bold text-gray-800">Дарек / Болжол *</span>
+                <span class="text-[11px] text-gray-400 ml-1">(Манзил / Мўлжал)</span>
+              </label>
+              <input
+                id="customerAddress"
+                type="text"
+                required
+                placeholder="Мисалы: ХБК, 4-үй, 12-батир"
+                class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition"
+              />
+            </div>
+
+            <!-- Optional Notes -->
+            <div>
+              <label for="customerNote" class="block mb-1">
+                <span class="text-xs font-bold text-gray-800">Кошумча эскертүү</span>
+                <span class="text-[11px] text-gray-400 ml-1">(Қўшимча изоҳ)</span>
+              </label>
+              <textarea
+                id="customerNote"
+                rows="2"
+                placeholder="Эшик алдына келгенде чалыңыз... / Эшик олдига келганда қўнғироқ қилинг..."
+                class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition resize-none"
+              ></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <button
+              type="submit"
+              class="w-full bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-2xl shadow-lg shadow-brand-600/25 transition mt-2"
+            >
+              <span class="block text-sm font-extrabold leading-tight">Буюртма берүү</span>
+              <span class="block text-[11px] text-brand-100 font-medium leading-tight">Буюртма бериш</span>
+            </button>
+          </form>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ORDER CONFIRMATION & TELEGRAM SEND MODAL                  -->
+    <!-- ========================================================= -->
+    <div
+      id="confirmationModal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-[2px] p-4"
+    >
+      <div class="w-full max-w-[440px] bg-white rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto animate-slide-up">
+        <div class="text-center mb-4">
+          <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-3xl mx-auto mb-3">
+            ✅
+          </div>
+          <h2 class="text-lg font-extrabold text-gray-900 leading-tight">Буюртмаңыз даяр!</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Буюртмангиз тайёр! Админга юборинг.</p>
+        </div>
+
+        <!-- Formatted Order Receipt -->
+        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="block text-[11px] font-bold text-gray-700 leading-tight">Буюртма чеги</span>
+              <span class="block text-[10px] text-gray-400 leading-tight">Буюртма чеки</span>
+            </div>
+            <span class="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-100">
+              Telegram
+            </span>
+          </div>
+          <pre id="telegramMessagePreview" class="text-xs font-mono text-gray-800 whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+
+        <!-- Copy feedback -->
+        <div id="copyFeedback" class="hidden text-center text-xs font-semibold text-brand-600 mb-3">
+          📋 Көчүрүлдү! / Нусхаланди!
+        </div>
+
+        <!-- Direct Telegram Admin Button -->
+        <a
+          id="sendToAdminLink"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full mb-2.5 bg-[#0088cc] hover:bg-[#0077b5] text-white py-3 px-4 rounded-xl shadow-md flex flex-col items-center justify-center transition text-center"
+        >
+          <span class="text-xs font-extrabold leading-tight">✈️ Telegram аркылуу админге жөнөтүү</span>
+          <span class="text-[10px] text-sky-100 leading-tight mt-0.5">Telegram орқали админга юбориш</span>
+        </a>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            onclick="copyOrderText()"
+            class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 transition text-center"
+          >
+            <span class="block text-xs font-bold leading-tight">📋 Көчүрүү</span>
+            <span class="block text-[10px] text-gray-500 leading-tight">Нусха олиш</span>
+          </button>
+          <button
+            onclick="startNewOrder()"
+            class="py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition text-center"
+          >
+            <span class="block text-xs font-bold leading-tight">Жаңы буюртма</span>
+            <span class="block text-[10px] text-brand-100 leading-tight">Янги буюртма</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC                                         -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * ===========================================================
+     * 1. НЕГИЗГИ ЖӨНДӨӨЛӨР / АСОСИЙ СОЗЛАМАЛАР (CONFIG)
+     * ===========================================================
+     * Өзүңүздүн Telegram username жана бааларды ушул жерден өзгөртүңүз.
+     */
+    const CONFIG = {
+      ADMIN_TELEGRAM_USERNAME: 'your_admin_username', // Мисалы: 'osh_dostavka_admin' (@ белгисиз)
+      CURRENCY: 'сом',
+      FREE_DELIVERY_THRESHOLD: 600, // 600 сомдон жогору бекер жеткирүү
+      DELIVERY_FEE: 50,             // 600 сомго жетпесе 50 сом
+      CUTOFF_HOUR: 16,              // 16:30 га чейин бүгүнкү рейске кабыл алуу
+      CUTOFF_MINUTE: 30
+    };
+
+    /**
+     * ===========================================================
+     * 2. КАТЕГОРИЯЛАР / КАТЕГОРИЯЛАР
+     * ===========================================================
+     */
+    const CATEGORIES = [
+      { id: 'all',        ky: 'Баары',        uz: 'Барчаси' },
+      { id: 'vegetables', ky: 'Жашылчалар',   uz: 'Сабзавотлар' },
+      { id: 'fruits',     ky: 'Мөмө-жемиш',   uz: 'Мевалар' },
+      { id: 'greens',     ky: 'Көк чөптөр',   uz: 'Кўкатлар' },
+      { id: 'bundles',    ky: 'Топтомдор',    uz: 'Тўпламлар' }
+    ];
+
+    /**
+     * ===========================================================
+     * 3. ТОВАРЛАР ТИЗМЕСИ / МАҲСУЛОТЛАР КАТАЛОГИ (PRODUCTS)
+     * ===========================================================
+     * Бааларды же товарларды оңой эле өзгөртүп же кошо аласыз.
+     */
+    const PRODUCTS = [
+      // --- ЖАШЫЛЧАЛАР (САБЗАВОТЛАР) ---
+      { id: 'kartoshka', nameKy: 'Картошка',          nameUz: 'Картошка',         price: 45,  unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🥔', bg: 'bg-amber-50' },
+      { id: 'piyaz',     nameKy: 'Пияз',              nameUz: 'Пиёз',             price: 35,  unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🧅', bg: 'bg-orange-50' },
+      { id: 'sabiz',     nameKy: 'Сабиз',             nameUz: 'Сабзи',            price: 40,  unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🥕', bg: 'bg-orange-50' },
+      { id: 'kapusta',   nameKy: 'Капуста',           nameUz: 'Карам',            price: 35,  unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🥬', bg: 'bg-green-50' },
+      { id: 'pomidor',   nameKy: 'Помидор',           nameUz: 'Помидор',          price: 180, unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🍅', bg: 'bg-red-50' },
+      { id: 'badyran',   nameKy: 'Бадыраң',           nameUz: 'Бодринг',          price: 170, unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🥒', bg: 'bg-emerald-50' },
+      { id: 'bolgar',    nameKy: 'Болгар калемпири',  nameUz: 'Болгар қалампири', price: 160, unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🫑', bg: 'bg-lime-50' },
+      { id: 'sarymsak',  nameKy: 'Сарымсак',          nameUz: 'Саримсоқ',         price: 250, unitKy: '1 кг',     unitUz: '1 кг',    category: 'vegetables', emoji: '🧄', bg: 'bg-stone-100' },
+
+      // --- МӨМӨ-ЖЕМИШ (МЕВАЛАР) ---
+      { id: 'alma',      nameKy: 'Алма',              nameUz: 'Олма',             price: 90,  unitKy: '1 кг',     unitUz: '1 кг',    category: 'fruits',     emoji: '🍎', bg: 'bg-red-50' },
+      { id: 'mandarin',  nameKy: 'Мандарин',          nameUz: 'Мандарин',         price: 160, unitKy: '1 кг',     unitUz: '1 кг',    category: 'fruits',     emoji: '🍊', bg: 'bg-orange-50' },
+      { id: 'banan',     nameKy: 'Банан',             nameUz: 'Банан',            price: 180, unitKy: '1 кг',     unitUz: '1 кг',    category: 'fruits',     emoji: '🍌', bg: 'bg-yellow-50' },
+      { id: 'anar',      nameKy: 'Анар',              nameUz: 'Анор',             price: 190, unitKy: '1 кг',     unitUz: '1 кг',    category: 'fruits',     emoji: '🍓', bg: 'bg-rose-50' },
+      { id: 'almurut',   nameKy: 'Алмурут',           nameUz: 'Нок',              price: 140, unitKy: '1 кг',     unitUz: '1 кг',    category: 'fruits',     emoji: '🍐', bg: 'bg-lime-50' },
+      { id: 'limon',     nameKy: 'Лимон',             nameUz: 'Лимон',            price: 150, unitKy: '1 кг',     unitUz: '1 кг',    category: 'fruits',     emoji: '🍋', bg: 'bg-yellow-50' },
+
+      // --- КӨК ЧӨПТӨР (КЎКАТЛАР) ---
+      { id: 'ukrop',     nameKy: 'Укроп',             nameUz: 'Шивит',            price: 25,  unitKy: '1 байлам', unitUz: '1 боғ',   category: 'greens',     emoji: '🌿', bg: 'bg-emerald-50' },
+      { id: 'kinza',     nameKy: 'Кинза',             nameUz: 'Кашнич',           price: 25,  unitKy: '1 байлам', unitUz: '1 боғ',   category: 'greens',     emoji: '🌿', bg: 'bg-green-50' },
+      { id: 'kok-piyaz', nameKy: 'Көк пияз',          nameUz: 'Кўк пиёз',         price: 30,  unitKy: '1 байлам', unitUz: '1 боғ',   category: 'greens',     emoji: '🌱', bg: 'bg-teal-50' },
+
+      // --- ТОПТОМДОР (ТЎПЛАМЛАР) ---
+      {
+        id: 'set-uybulo',
+        nameKy: '«Үй-бүлө негизи»',
+        nameUz: '«Рўзғор асоси»',
+        desc: '5 кг картошка, 3 кг пияз, 3 кг сабиз, 2 кг капуста',
+        price: 600,
+        unitKy: '1 топтом',
+        unitUz: '1 тўплам',
+        category: 'bundles',
+        emoji: '🧺',
+        bg: 'bg-brand-50',
+        badge: 'Бекер жеткирүү'
+      },
+      {
+        id: 'set-vitamin',
+        nameKy: '«Кышкы витамин»',
+        nameUz: '«Қишки витамин»',
+        desc: '2 кг алма, 1.5 кг мандарин, 1 кг банан',
+        price: 600,
+        unitKy: '1 топтом',
+        unitUz: '1 тўплам',
+        category: 'bundles',
+        emoji: '🎁',
+        bg: 'bg-amber-50',
+        badge: 'Бекер жеткирүү'
+      }
+    ];
+
+    /**
+     * ===========================================================
+     * 4. ИЛОВА АБАЛЫ / ҲОЛАТИ (STATE)
+     * ===========================================================
+     */
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let cart = {}; // { productId: quantity }
+    let lastFormattedOrderText = '';
+
+    /**
+     * ===========================================================
+     * 5. TELEGRAM WEB APP SDK ИНИЦИАЛИЗАЦИЯСЫ
+     * ===========================================================
+     */
+    function initTelegramWebApp() {
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          const tg = window.Telegram.WebApp;
+          tg.ready();
+          tg.expand();
+
+          // Telegram колдонуучунун атын автоматтык толтуруу
+          const user = tg.initDataUnsafe?.user;
+          if (user && user.first_name) {
+            const nameInput = document.getElementById('customerName');
+            if (nameInput && !nameInput.value) {
+              nameInput.value = [user.first_name, user.last_name].filter(Boolean).join(' ');
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Telegram WebApp SDK (браузер режими):', err);
+      }
+    }
+
+    /**
+     * ===========================================================
+     * 6. КЕЧКИ РЕЙС ЖАНА 16:30 ТАЙМЕР ЛОГИКАСЫ
+     * ===========================================================
+     */
+    function isBeforeCutoff(now = new Date()) {
+      const cutoff = new Date(now);
+      cutoff.setHours(CONFIG.CUTOFF_HOUR, CONFIG.CUTOFF_MINUTE, 0, 0);
+      return now < cutoff;
+    }
+
+    function updateScheduleBanner() {
+      const now = new Date();
+      const bannerEl = document.getElementById('scheduleBanner');
+      const modalHintEl = document.getElementById('modalDeliveryDayHint');
+
+      if (isBeforeCutoff(now)) {
+        const cutoff = new Date(now);
+        cutoff.setHours(CONFIG.CUTOFF_HOUR, CONFIG.CUTOFF_MINUTE, 0, 0);
+        const diffMs = cutoff - now;
+
+        const hours = Math.floor(diffMs / (1000 * 60 * 60));
+        const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const countdown = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+
+        bannerEl.innerHTML = `
+          <div class="bg-brand-50 border border-brand-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-brand-600 animate-pulse shrink-0"></span>
+                <p class="text-xs font-extrabold text-brand-800 leading-tight truncate">
+                  Бүгүнкү 17:00 рейсине чейин:
+                </p>
+              </div>
+              <p class="text-[10px] text-brand-700/80 leading-tight mt-0.5 truncate">
+                Бугунги соат 17:00 дан кейинги доставкага улгуринг
+              </p>
+            </div>
+            <span class="text-xs font-mono font-extrabold text-brand-700 bg-white px-2.5 py-1 rounded-lg border border-brand-200 shrink-0 shadow-2xs">
+              ${countdown}
+            </span>
+          </div>
+        `;
+        if (modalHintEl) {
+          modalHintEl.textContent = '📅 Бүгүн 17:00 дөн кийин / Бугун 17:00 дан кейин';
+        }
+      } else {
+        bannerEl.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-start gap-2">
+            <span class="text-base leading-none mt-0.5 shrink-0">🌙</span>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-amber-900 leading-tight">
+                Бүгүнкү кабыл алуу бүттү. Буюртма эртеңки 17:00гө жазылат
+              </p>
+              <p class="text-[10px] text-amber-700 leading-tight mt-0.5">
+                Бугунги қабул тугади. Буюртма эртанги 17:00 га ёзилади
+              </p>
+            </div>
+          </div>
+        `;
+        if (modalHintEl) {
+          modalHintEl.textContent = '📅 Эртең 17:00 дөн кийин / Эртага 17:00 дан кейин';
+        }
+      }
+    }
+
+    /**
+     * ===========================================================
+     * 7. ИЗДӨӨ ЖАНА КАТЕГОРИЯЛАР
+     * ===========================================================
+     */
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (searchQuery) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderProducts();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      handleSearch('');
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const isActive = cat.id === activeCategory;
+        return `
+          <button
+            onclick="selectCategory('${cat.id}')"
+            class="px-3.5 py-1.5 rounded-xl text-left whitespace-nowrap transition shrink-0 ${
+              isActive
+                ? 'bg-brand-600 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }"
+          >
+            <span class="block text-xs font-extrabold leading-tight">${cat.ky}</span>
+            <span class="block text-[10px] leading-tight ${isActive ? 'text-brand-100' : 'text-gray-400'}">${cat.uz}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(catId) {
+      activeCategory = catId;
+      renderCategories();
+      renderProducts();
+    }
+
+    /**
+     * ===========================================================
+     * 8. ТОВАРЛАР КАТАЛОГУН ЧЫГАРУУ
+     * ===========================================================
+     */
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      const titleKy = document.getElementById('catalogTitleKy');
+      const titleUz = document.getElementById('catalogTitleUz');
+      const countEl = document.getElementById('catalogCount');
+
+      const currentCat = CATEGORIES.find((c) => c.id === activeCategory) || CATEGORIES[0];
+      titleKy.textContent = currentCat.ky;
+      titleUz.textContent = currentCat.uz;
+
+      const filtered = PRODUCTS.filter((p) => {
+        const matchesCat = activeCategory === 'all' || p.category === activeCategory;
+        const matchesSearch = !searchQuery ||
+          p.nameKy.toLowerCase().includes(searchQuery) ||
+          p.nameUz.toLowerCase().includes(searchQuery) ||
+          (p.desc && p.desc.toLowerCase().includes(searchQuery));
+        return matchesCat && matchesSearch;
+      });
+
+      countEl.textContent = `${filtered.length} товар`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-2 bg-white rounded-2xl p-6 text-center border border-gray-100">
+            <div class="text-3xl mb-2">🔍</div>
+            <p class="text-sm font-bold text-gray-800">Товар табылган жок</p>
+            <p class="text-xs text-gray-400 mt-0.5">Маҳсулот топилмади</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p) => {
+        const qty = cart[p.id] || 0;
+        const badgeHtml = p.badge
+          ? `<span class="absolute top-2 left-2 bg-brand-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-lg shadow-xs">${p.badge}</span>`
+          : '';
+
+        const descHtml = p.desc
+          ? `<p class="text-[10px] text-gray-500 mt-1 leading-snug line-clamp-2">${p.desc}</p>`
+          : '';
+
+        const unitText = p.unitKy === p.unitUz ? p.unitKy : `${p.unitKy} / ${p.unitUz}`;
+
+        const actionHtml = qty === 0
+          ? `
+            <button
+              onclick="updateCart('${p.id}', 1)"
+              class="w-full py-2 px-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 transition text-center"
+            >
+              <span class="block text-xs font-extrabold leading-tight">+ Кошуу</span>
+              <span class="block text-[10px] text-brand-600/80 leading-tight">Қўшиш</span>
+            </button>
+          `
+          : `
+            <div class="w-full flex items-center justify-between bg-brand-600 text-white rounded-xl p-1">
+              <button
+                onclick="updateCart('${p.id}', -1)"
+                class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center font-extrabold text-base transition"
+                aria-label="Азайтуу"
+              >−</button>
+              <span class="text-xs font-extrabold">${qty}</span>
+              <button
+                onclick="updateCart('${p.id}', 1)"
+                class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center font-extrabold text-base transition"
+                aria-label="Көбөйтүү"
+              >+</button>
+            </div>
+          `;
+
+        return `
+          <div class="bg-white rounded-2xl p-3 border border-gray-100 shadow-xs flex flex-col justify-between relative">
+            ${badgeHtml}
+            <div>
+              <div class="h-24 rounded-xl ${p.bg || 'bg-gray-50'} flex items-center justify-center text-5xl mb-2.5 select-none">
+                ${p.emoji}
+              </div>
+              <h3 class="text-xs font-extrabold text-gray-900 leading-tight">
+                ${p.nameKy}
+              </h3>
+              <p class="text-[11px] text-gray-400 leading-tight mt-0.5">
+                ${p.nameUz}
+              </p>
+              ${descHtml}
+            </div>
+            <div class="mt-3">
+              <div class="flex items-baseline gap-1 mb-2">
+                <span class="text-sm font-extrabold text-gray-900">${p.price} ${CONFIG.CURRENCY}</span>
+                <span class="text-[10px] text-gray-400 font-medium">/ ${unitText}</span>
+              </div>
+              ${actionHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ===========================================================
+     * 9. СЕБЕТ ЖАНА БЕКЕР ЖЕТКИРҮҮ ЭСЕПТӨӨСҮ
+     * ===========================================================
+     */
+    function updateCart(productId, delta) {
+      const current = cart[productId] || 0;
+      const next = current + delta;
+
+      if (next <= 0) {
+        delete cart[productId];
+      } else {
+        cart[productId] = next;
+      }
+
+      renderProducts();
+      updateCartUI();
+      if (!document.getElementById('checkoutModal').classList.contains('hidden')) {
+        renderCheckoutModalItems();
+      }
+    }
+
+    function removeFromCart(productId) {
+      delete cart[productId];
+      renderProducts();
+      updateCartUI();
+      renderCheckoutModalItems();
+    }
+
+    function clearCart() {
+      cart = {};
+      renderProducts();
+      updateCartUI();
+      renderCheckoutModalItems();
+    }
+
+    function getCartTotals() {
+      let itemCount = 0;
+      let subtotal = 0;
+
+      for (const [id, qty] of Object.entries(cart)) {
+        const product = PRODUCTS.find((p) => p.id === id);
+        if (product) {
+          itemCount += qty;
+          subtotal += product.price * qty;
+        }
+      }
+
+      const isFreeDelivery = subtotal >= CONFIG.FREE_DELIVERY_THRESHOLD;
+      const deliveryFee = isFreeDelivery ? 0 : CONFIG.DELIVERY_FEE;
+      const grandTotal = subtotal + (itemCount > 0 ? deliveryFee : 0);
+      const remainingForFree = Math.max(0, CONFIG.FREE_DELIVERY_THRESHOLD - subtotal);
+      const progressPercent = Math.min(100, Math.round((subtotal / CONFIG.FREE_DELIVERY_THRESHOLD) * 100));
+
+      return {
+        itemCount,
+        subtotal,
+        isFreeDelivery,
+        deliveryFee,
+        grandTotal,
+        remainingForFree,
+        progressPercent
+      };
+    }
+
+    function updateCartUI() {
+      const totals = getCartTotals();
+
+      // Header Badge
+      const headerBadge = document.getElementById('headerCartBadge');
+      if (totals.itemCount > 0) {
+        headerBadge.textContent = totals.itemCount;
+        headerBadge.classList.remove('hidden');
+      } else {
+        headerBadge.classList.add('hidden');
+      }
+
+      // Top Free Delivery Progress Bar
+      const topKy = document.getElementById('topFreeDeliveryKy');
+      const topUz = document.getElementById('topFreeDeliveryUz');
+      const topPercent = document.getElementById('topFreeDeliveryPercent');
+      const topBar = document.getElementById('topFreeDeliveryBar');
+
+      if (totals.isFreeDelivery) {
+        topKy.textContent = '🎉 Жеткирүү бекер!';
+        topUz.textContent = 'Етказиб бериш бепул!';
+      } else {
+        topKy.textContent = `Бекер жеткирүүгө дагы ${totals.remainingForFree} сом калды`;
+        topUz.textContent = `Бепул доставкага яна ${totals.remainingForFree} сом қолди (Доставка: ${CONFIG.DELIVERY_FEE} сом)`;
+      }
+      topPercent.textContent = `${totals.progressPercent}%`;
+      topBar.style.width = `${totals.progressPercent}%`;
+
+      // Floating Bottom Cart Bar
+      const floatingBar = document.getElementById('floatingCartBar');
+      const floatingCount = document.getElementById('floatingCartCount');
+      const floatingTotal = document.getElementById('floatingCartTotal');
+
+      if (totals.itemCount > 0) {
+        floatingBar.classList.remove('hidden');
+        floatingCount.textContent = totals.itemCount;
+        floatingTotal.textContent = `${totals.grandTotal} ${CONFIG.CURRENCY}`;
+      } else {
+        floatingBar.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ===========================================================
+     * 10. СЕБЕТ ЖАНА БУЮРТМА МОДАЛЫ (CHECKOUT)
+     * ===========================================================
+     */
+    function openCheckoutModal() {
+      document.getElementById('formErrorBox').classList.add('hidden');
+      renderCheckoutModalItems();
+      updateScheduleBanner();
+
+      // Show custom item preview if user typed anything
+      const customText = document.getElementById('customItemInput').value.trim();
+      const customBox = document.getElementById('modalCustomItemBox');
+      if (customText) {
+        document.getElementById('modalCustomItemText').textContent = customText;
+        customBox.classList.remove('hidden');
+      } else {
+        customBox.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('checkoutModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCheckoutModal() {
+      const modal = document.getElementById('checkoutModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function handleModalBackdropClick(event) {
+      if (event.target.id === 'checkoutModal') {
+        closeCheckoutModal();
+      }
+    }
+
+    function renderCheckoutModalItems() {
+      const container = document.getElementById('cartItemsContainer');
+      const totals = getCartTotals();
+
+      // Modal Free Delivery Progress Bar
+      const modalKy = document.getElementById('modalFreeDeliveryKy');
+      const modalUz = document.getElementById('modalFreeDeliveryUz');
+      const modalFeeBadge = document.getElementById('modalDeliveryFeeBadge');
+      const modalBar = document.getElementById('modalFreeDeliveryBar');
+
+      if (totals.isFreeDelivery) {
+        modalKy.textContent = '🎉 Жеткирүү бекер!';
+        modalUz.textContent = 'Етказиб бериш бепул!';
+        modalFeeBadge.textContent = '0 сом';
+      } else {
+        modalKy.textContent = `Бекер жеткирүүгө дагы ${totals.remainingForFree} сом калды`;
+        modalUz.textContent = `Бепул доставкага яна ${totals.remainingForFree} сом қолди`;
+        modalFeeBadge.textContent = `+${CONFIG.DELIVERY_FEE} сом`;
+      }
+      modalBar.style.width = `${totals.progressPercent}%`;
+
+      // Cart Items
+      const entries = Object.entries(cart);
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="py-5 text-center">
+            <p class="text-xs font-bold text-gray-500">Себет бош</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">Саватча бўш. Каталогдан маҳсулот танланг.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = entries.map(([id, qty]) => {
+          const p = PRODUCTS.find((item) => item.id === id);
+          if (!p) return '';
+          return `
+            <div class="py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-2xl shrink-0">${p.emoji}</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-gray-900 truncate leading-tight">${p.nameKy}</p>
+                  <p class="text-[10px] text-gray-400 truncate leading-tight">${p.nameUz}</p>
+                  <p class="text-[11px] text-gray-600 mt-0.5">${p.price} × ${qty} = <strong class="text-gray-900">${p.price * qty} ${CONFIG.CURRENCY}</strong></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="updateCart('${p.id}', -1)"
+                  class="w-7 h-7 rounded-lg bg-white border border-gray-200 text-gray-700 font-bold text-sm flex items-center justify-center"
+                >−</button>
+                <span class="w-5 text-center text-xs font-extrabold">${qty}</span>
+                <button
+                  type="button"
+                  onclick="updateCart('${p.id}', 1)"
+                  class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-sm flex items-center justify-center"
+                >+</button>
+                <button
+                  type="button"
+                  onclick="removeFromCart('${p.id}')"
+                  class="ml-1 w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 text-xs flex items-center justify-center"
+                  aria-label="Өчүрүү / Ўчириш"
+                >✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Summary totals
+      document.getElementById('summarySubtotal').textContent = `${totals.subtotal} ${CONFIG.CURRENCY}`;
+      document.getElementById('summaryDeliveryFee').textContent = totals.isFreeDelivery
+        ? 'Бекер / Бепул 🎉'
+        : `${CONFIG.DELIVERY_FEE} ${CONFIG.CURRENCY}`;
+      document.getElementById('summaryGrandTotal').textContent = `${totals.grandTotal} ${CONFIG.CURRENCY}`;
+    }
+
+    /**
+     * ===========================================================
+     * 11. БУЮРТМАНЫ ТАСТЫКТОО ЖАНА TELEGRAM'ГА ЖӨНӨТҮҮ
+     * ===========================================================
+     */
+    function submitOrder(event) {
+      event.preventDefault();
+
+      const name = document.getElementById('customerName').value.trim();
+      const phone = document.getElementById('customerPhone').value.trim();
+      const address = document.getElementById('customerAddress').value.trim();
+      const note = document.getElementById('customerNote').value.trim();
+      const customItem = document.getElementById('customItemInput').value.trim();
+      const totals = getCartTotals();
+
+      if (totals.itemCount === 0 && !customItem && !note) {
+        showFormError('Кеминде 1 товар тандаңыз же тизмеде жок нерсени жазыңыз. / Камида 1 та маҳсулот танланг ёки изоҳ ёзинг.');
+        return;
+      }
+      if (!name || !phone || !address) {
+        showFormError('Атыңызды, телефонуңузду жана дарегиңизди толтуруңуз. / Исмингиз, телефон рақамингиз ва манзилингизни тўлдиринг.');
+        return;
+      }
+
+      document.getElementById('formErrorBox').classList.add('hidden');
+
+      const orderNumber = Math.floor(1000 + Math.random() * 9000);
+      const isToday = isBeforeCutoff();
+      const deliverySlotText = isToday
+        ? 'Бүгүн 17:00 дөн кийин (Бугун 17:00 дан кейин)'
+        : 'Эртең 17:00 дөн кийин (Эртага 17:00 дан кейин)';
+
+      const itemsList = Object.entries(cart).map(([id, qty], idx) => {
+        const p = PRODUCTS.find((item) => item.id === id);
+        return `${idx + 1}. ${p.nameKy} (${p.nameUz}) — ${qty} × ${p.price} = ${qty * p.price} ${CONFIG.CURRENCY}`;
+      });
+
+      const itemsBlock = itemsList.length > 0
+        ? itemsList.join('\n')
+        : '• Тизмеде жок нерсе (пастда)';
+
+      const deliveryLine = totals.isFreeDelivery
+        ? 'Бекер / Бепул (600+ сом)'
+        : `${CONFIG.DELIVERY_FEE} ${CONFIG.CURRENCY}`;
+
+      const formattedMessage =
+`🥬 ЖАҢЫ БУЮРТМА #${orderNumber}
+━━━━━━━━━━━━━━━━━━
+📅 Рейс: ${deliverySlotText}
+
+👤 Кардар: ${name}
+📞 Телефон: ${phone}
+📍 Дарек: ${address}
+
+🛒 ТОВАРЛАР:
+${itemsBlock}` +
+      (customItem ? `\n\n📝 Тизмеде жок нерсе:\n${customItem}` : '') +
+      (note ? `\n\n💬 Эскертүү:\n${note}` : '') +
+`\n\n🚚 Жеткирүү: ${deliveryLine}
+💰 ЖАЛПЫ: ${totals.grandTotal} ${CONFIG.CURRENCY}`;
+
+      lastFormattedOrderText = formattedMessage;
+
+      // Structured payload for Telegram Bot (tg.sendData)
+      const orderPayload = {
+        orderNumber,
+        deliveryDate: isToday ? 'today_17:00' : 'tomorrow_17:00',
+        customer: { name, phone, address, note, customItem },
+        items: Object.entries(cart).map(([id, qty]) => {
+          const p = PRODUCTS.find((item) => item.id === id);
+          return { id, nameKy: p.nameKy, nameUz: p.nameUz, qty, price: p.price };
+        }),
+        subtotal: totals.subtotal,
+        deliveryFee: totals.deliveryFee,
+        grandTotal: totals.grandTotal
+      };
+
+      // If running inside Telegram WebApp, send structured data to bot
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+          window.Telegram.WebApp.sendData(JSON.stringify(orderPayload));
+        }
+      } catch (err) {
+        console.warn('tg.sendData чакырууда ката:', err);
+      }
+
+      // Build direct Telegram admin link
+      const adminUrl = `https://t.me/${CONFIG.ADMIN_TELEGRAM_USERNAME}?text=${encodeURIComponent(formattedMessage)}`;
+      document.getElementById('sendToAdminLink').href = adminUrl;
+
+      // Show confirmation modal
+      closeCheckoutModal();
+      document.getElementById('telegramMessagePreview').textContent = formattedMessage;
+      document.getElementById('copyFeedback').classList.add('hidden');
+
+      const confirmModal = document.getElementById('confirmationModal');
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    }
+
+    function showFormError(message) {
+      const errorBox = document.getElementById('formErrorBox');
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+      errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function copyOrderText() {
+      try {
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = lastFormattedOrderText;
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempTextarea);
+
+        document.getElementById('copyFeedback').classList.remove('hidden');
+      } catch (err) {
+        console.error('Көчүрүүдө ката:', err);
+      }
+    }
+
+    function startNewOrder() {
+      cart = {};
+      document.getElementById('customItemInput').value = '';
+      document.getElementById('customerNote').value = '';
+      renderProducts();
+      updateCartUI();
+
+      const confirmModal = document.getElementById('confirmationModal');
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    }
+
+    /**
+     * ===========================================================
+     * 12. ИЛОВАНЫ ИШКЕ КИРГИЗҮҮ
+     * ===========================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initTelegramWebApp();
+      renderCategories();
+      renderProducts();
+      updateCartUI();
+      updateScheduleBanner();
+
+      // Таймерди ар секунд сайын жаңыртып туруу
+      setInterval(updateScheduleBanner, 1000);
+    });
+  </script>
+</body>
+</html>
